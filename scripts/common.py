@@ -88,6 +88,38 @@ def dehyph(text):
 
 NUM_TOKEN_RE = re.compile(r"-?\d+\.?\d*(?:[eE][+-]?\d+)?")
 
+EDGE_TYPE_ALIASES = {
+    "activate": "activation", "activates": "activation",
+    "activated_by": "activation", "stimulates": "activation",
+    "promotes": "activation", "induces": "activation",
+    "inhibit": "inhibition", "inhibits": "inhibition",
+    "inhibited_by": "inhibition", "represses": "inhibition",
+    "suppresses": "inhibition", "blocks": "inhibition",
+    "bind": "binding", "binds": "binding", "associates": "binding",
+    "association": "binding", "recruits": "binding",
+    "recruitment": "binding", "complex_formation": "binding",
+    "sequesters": "binding", "sequestration": "binding",
+    "modifies": "modification", "phosphorylates": "modification",
+    "phosphorylation": "modification", "ubiquitinates": "modification",
+    "ubiquitination": "modification", "deubiquitinates": "modification",
+    "deubiquitination": "modification", "acetylates": "modification",
+    "degrades": "modification", "degradation": "modification",
+    "cleaves": "modification", "translocates": "transport",
+    "translocation": "transport", "transports": "transport",
+    "imports": "transport", "exports": "transport",
+    "secretion": "transport", "secretes": "transport",
+    "internalization": "transport",
+}
+
+
+def norm_edge_type(t):
+    """Return (canonical_type, was_alias). Unknown types pass through
+    unchanged so the caller can still reject them."""
+    c = str(t or "").strip().lower()
+    if c in EDGE_TYPE_ALIASES:
+        return EDGE_TYPE_ALIASES[c], True
+    return c, False
+
 
 def number_in_text(value, normalized_text):
     """Boundary-safe numeric match: '1.5' matches '1.50' or '1.5' but
