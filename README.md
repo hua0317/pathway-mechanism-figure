@@ -39,7 +39,13 @@ python $SK/scripts/extract_case.py --case /input/case.json --input /input \
 # 2. 由 Agent 按模板填写机制规格（绘制前必须完成；每条实体/边带逐字证据）
 #    模板: $SK/templates/mechanism_spec.json  词表: $SK/docs/drawing_spec.md
 
-# 3. 生成与导出（确定性，可重复）
+# 3+4. 一键流水线（推荐）：渲染 → 导出(含像素检查) → 硬性门禁 → content_map
+#      退出码即门禁结果；阶段留痕 check/pipeline_report.json
+python $SK/scripts/run_pipeline.py --spec /app/work/mechanism_spec.json \
+    --parsed /app/work/parsed --figure-dir /app/work/figure \
+    --check-dir /app/work/check
+
+# 3. 生成与导出（确定性，可重复；以下为分步命令）
 python $SK/scripts/build_figure.py --spec /app/work/mechanism_spec.json \
     --outdir /app/work/figure
 python $SK/scripts/export_figure.py --svg /app/work/figure/figure.svg \
