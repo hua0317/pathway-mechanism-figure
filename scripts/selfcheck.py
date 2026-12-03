@@ -230,7 +230,7 @@ def main():
             expect="evidence.source_file missing")
         neg("invalid interaction type",
             mutate=lambda s: s["interactions"][1].update(
-                type="activates"),
+                type="magic"),
             expect="invalid type")
         neg("unknown endpoint",
             mutate=lambda s: s["interactions"][1].update(target="ghost"),
@@ -307,6 +307,35 @@ def main():
         record("substring number false-pass caught",
                rc2 == 1 and "not found in source data" in out2,
                "rc=%d" % rc2)
+
+        # interaction type aliases normalize with a warning, not an error
+        d = os.path.join(tmp, "alias_ok")
+        f = Fixture(d)
+        spec = base_spec()
+        spec["interactions"][1]["type"] = "recruits"
+        spec["interactions"][3]["type"] = "phosphorylates"
+        rc, _o = f.build(spec)
+        rc2, _o2 = f.check()
+        warns = json.dumps(json.load(open(
+            os.path.join(f.check_dir, "check_report.json"),
+            encoding="utf-8")).get("warnings"), ensure_ascii=False)
+        record("type aliases normalized (warn not error)",
+               rc == 0 and rc2 == 0 and "normalized" in warns,
+               "rc=%d/%d" % (rc, rc2))
+
+        # undeclared compartment: band auto-appended, warning recorded
+        d = os.path.join(tmp, "comp_auto_ok")
+        f = Fixture(d)
+        spec = base_spec()
+        spec["entities"][8]["compartment"] = "golgi"
+        rc, _o = f.build(spec)
+        rc2, _o2 = f.check()
+        warns = json.dumps(json.load(open(
+            os.path.join(f.check_dir, "check_report.json"),
+            encoding="utf-8")).get("warnings"), ensure_ascii=False)
+        record("undeclared compartment auto-appended",
+               rc == 0 and rc2 == 0 and "undeclared compartment" in warns,
+               "rc=%d/%d" % (rc, rc2))
 
         # ---- edit mode -------------------------------------------------
         d = os.path.join(tmp, "edit_ok")
