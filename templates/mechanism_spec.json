@@ -1,0 +1,65 @@
+{
+  "_doc": [
+    "Mechanism figure spec template. Copy to /app/work/mechanism_spec.json and fill.",
+    "Rules: (1) every entity/interaction needs evidence {source_file, locator, quote}",
+    "with a VERBATIM quote from the case materials (the checker does verbatim",
+    "matching; whitespace is normalized). (2) If the material does not support an",
+    "item, delete it or set evidence_status=inferred and record it in uncertainties.",
+    "(3) Full vocabulary: docs/drawing_spec.md."
+  ],
+  "title": "figure title, no claims beyond the materials",
+  "mode": "generate",
+  "canvas": {
+    "width": 960,
+    "height": 640,
+    "font_family": "Arial, Helvetica, sans-serif",
+    "language": "en"
+  },
+  "compartments": [
+    {"id": "extracellular", "label": "Extracellular", "kind": "space"},
+    {"id": "plasma_membrane", "label": "Plasma membrane", "kind": "membrane"},
+    {"id": "cytoplasm", "label": "Cytoplasm", "kind": "space"},
+    {"id": "nucleus", "label": "Nucleus", "kind": "space"}
+  ],
+  "entities": [
+    {
+      "id": "ligand-1",
+      "label": "LIGAND",
+      "type": "protein",
+      "_type_vocab": "gene|protein|complex|receptor|metabolite|cell_type|process|other",
+      "compartment": "extracellular",
+      "data": {"value": "2.10", "metric": "log2FC",
+               "_doc": "value must appear verbatim in source data/text; null if none"},
+      "evidence": {"source_file": "paper.pdf", "locator": "p3 / Results para 2",
+                   "quote": "verbatim snippet naming this entity"},
+      "evidence_status": "material"
+    }
+  ],
+  "interactions": [
+    {
+      "id": "edge-1",
+      "source": "ligand-1",
+      "target": "receptor-1",
+      "type": "binding",
+      "_type_vocab": "activation|inhibition|binding|modification|transport",
+      "label": "",
+      "_label_doc": "modification edges should carry a label such as pS32 / Ub / Ac",
+      "strength": "strong",
+      "_strength_vocab": "strong|moderate|weak|putative (putative renders dashed)",
+      "feedback": false,
+      "evidence": {"source_file": "paper.pdf", "locator": "p3",
+                   "quote": "verbatim snippet stating this relation and its direction"},
+      "evidence_status": "material"
+    }
+  ],
+  "encoding": {
+    "node_fill": {"metric": "log2FC", "scale": "diverging",
+                  "colors": ["#2166AC", "#F7F7F7", "#B2182B"],
+                  "domain": [-2, 0, 2]},
+    "edge_width_by_strength": {"strong": 3.0, "moderate": 2.0,
+                               "weak": 1.2, "putative": 1.2},
+    "edge_dash_putative": "4,3"
+  },
+  "panels": [],
+  "notes": ""
+}
