@@ -48,6 +48,39 @@ description: >-
 
 ## 标准流程
 
+### 快速路径（先照此跑通，再按需读细节）
+
+预算有限（64 次模型调用 / 900 秒）。全流程只需 **5 条命令**，中间文件全部就绪：
+
+```bash
+SK=/skills/weekly-skill
+# 1) 解析案例（立即写诚实 stub result.json + spec/answers 骨架）
+python $SK/scripts/extract_case.py --case /input/case.json --input /input \
+    --outdir /app/work/parsed --output /app/output \
+    --answers /app/work/answers.json --spec /app/work/mechanism_spec.json
+# 2) 你来做的事（唯一需要科学判断的一步）：阅读 parsed/fulltext_*.md 与
+#    workorder_*.json，把 /app/work/mechanism_spec.json 填成完整规格（见第 2 步）
+# 3) 一条命令跑完 渲染→导出→门禁→content_map（退出码即门禁结果）
+python $SK/scripts/run_pipeline.py --spec /app/work/mechanism_spec.json \
+    --parsed /app/work/parsed --figure-dir /app/work/figure \
+    --check-dir /app/work/check
+# 4) 门禁非 0 时按 check_report.json 的 errors 逐条修 spec 后重跑上一条；
+#    最多修 2 轮，仍不过则以 status=partial 交付并列出剩余 errors
+# 5) 填 answers.json 的 result 字段（骨架已按契约预填）并组装交付
+python $SK/scripts/build_result.py --case /input/case.json \
+    --answers /app/work/answers.json --outdir /app/output \
+    --include /app/work/figure/figure.svg --include /app/work/figure/figure.png \
+    --include /app/work/figure/figure.pdf --include /app/work/mechanism_spec.json \
+    --include /app/work/content_map.json \
+    --include /app/work/check/check_report.json \
+    --include /app/work/figure/export_report.json \
+    --include /app/work/figure/change_records.json
+```
+
+**预算纪律**：脚本调用之外，你的模型调用应主要用于第 2 步（阅读材料 + 写规格）。
+门禁修复不超过 2 轮；剩余时间不足 5 分钟时，立即跳到第 5 步按当前真实状态交付，
+不要卡在修图上。
+
 ### 0. 读题
 
 读 `/input/task.md` 与 `/input/case.json`：记录 `case_id`、`output_contract` 全部字段、
@@ -113,7 +146,32 @@ python $SK/scripts/extract_case.py --case /input/case.json --input /input \
 材料不足以支撑某实体或某条边时：删除它，或标注 `"evidence_status": "inferred"` 并
 记入 `uncertainties`。**不得**新增材料外的实体、关系、数值或命名。
 
+最小规格示例（照此形状填写即可，不必另开模板文件）：
+
+```json
+{"title": "TNF-NFkB signaling",
+ "canvas": {"width": 980, "font_family": "Arial, Helvetica, sans-serif"},
+ "compartments": [{"id": "extracellular", "label": "Extracellular"},
+                  {"id": "plasma_membrane", "label": "Plasma membrane",
+                   "kind": "membrane"},
+                  {"id": "cytoplasm", "label": "Cytoplasm"}],
+ "entities": [{"id": "tnf", "label": "TNF", "type": "protein",
+               "compartment": "extracellular",
+               "data": {"value": "2.10", "metric": "log2FC"},
+               "evidence": {"source_file": "paper.pdf", "locator": "para 1",
+                            "quote": "TNF binds TNFR1 at the cell surface"}}],
+ "interactions": [{"id": "e1", "source": "tnf", "target": "tnfr1",
+                   "type": "binding", "strength": "strong",
+                   "evidence": {"source_file": "paper.pdf", "locator": "para 1",
+                                "quote": "TNF binds TNFR1 at the cell surface"}}],
+ "encoding": {"node_fill": {"field": "log2FC", "domain": [-2.5, 0, 2.5],
+              "colors": ["#2166AC", "#F7F7F7", "#B2182B"]}}}
+```
+
 ### 3. 生成与导出（一条命令，可重复）
+
+> 快速路径已用 `run_pipeline.py` 把本步与第 4 步合并为一条命令；分开执行的场景
+> （如只改样式重渲染、分面板多图）再用下面的单步命令。
 
 ```bash
 python $SK/scripts/build_figure.py --spec /app/work/mechanism_spec.json \
@@ -304,6 +362,8 @@ python $SK/scripts/build_result.py --case /input/case.json \
 - `scripts/fonts.py`：CJK 感知字体回退链与逐字形覆盖检查（matplotlib 可用时）。
 - `scripts/selfcheck.py`：内置合成回归题集（正例 3 类 + 负例 12 类 + 编辑模式
   3 类，共 18 例）。
+- `scripts/run_pipeline.py`：一键流水线（渲染→导出→门禁→content_map），退出码
+  即门禁结果，各阶段留痕 pipeline_report.json。
 - `scripts/build_content_map.py`：content_map.json（图元→来源映射）与生成模式
   来源/修改记录。
 - `scripts/build_result.py`：按 output_contract 组装 result.json（契约字段同时
