@@ -337,6 +337,22 @@ def main():
                rc == 0 and rc2 == 0 and "undeclared compartment" in warns,
                "rc=%d/%d" % (rc, rc2))
 
+        # heuristic draft: mined spec passes the gate verbatim
+        d = os.path.join(tmp, "draft_ok")
+        f = Fixture(d)
+        draft_path = os.path.join(d, "spec_draft.json")
+        rcd = subprocess.call(
+            [sys.executable, os.path.join(HERE, "draft_spec.py"),
+             "--parsed", f.parsed, "--out", draft_path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        draft = json.load(open(draft_path, encoding="utf-8")) \
+            if rcd == 0 else {}
+        rc, _o = (1, "") if not draft.get("entities") else f.build(draft)
+        rc2, _o2 = (1, "") if rc != 0 else f.check()
+        record("heuristic draft passes gate",
+               rcd == 0 and rc == 0 and rc2 == 0,
+               "rc=%d/%d/%d" % (rcd, rc, rc2))
+
         # ---- edit mode -------------------------------------------------
         d = os.path.join(tmp, "edit_ok")
         f = Fixture(d)
