@@ -48,6 +48,16 @@ def find_files(root):
     return sorted(out)
 
 
+def file_sha256(path):
+    """Content hash = the file's version identity for provenance."""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def probe_pdf_backends():
     backends = {}
     try:
@@ -136,7 +146,8 @@ def guess_roles(paths, case):
         elif low.endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff")):
             role = "bitmap_figure"
         materials.append({"path": p, "role": role,
-                          "size_bytes": os.path.getsize(p)})
+                          "size_bytes": os.path.getsize(p),
+                          "sha256": file_sha256(p)})
     n_src = sum(1 for m in materials
                 if m["role"] in ("mechanism_source_pdf",
                                  "mechanism_source_text"))
