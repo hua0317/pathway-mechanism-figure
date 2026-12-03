@@ -33,6 +33,9 @@ def main(argv):
     ap.add_argument("--check-report", default=None)
     ap.add_argument("--edit-records", default=None)
     ap.add_argument("--change-records-out", default=None)
+    ap.add_argument("--parsed", default=None,
+                    help="parsed dir with materials.json for source "
+                         "version hashes")
     args = ap.parse_args(argv)
 
     spec = read_json(args.spec, default=None)
@@ -84,10 +87,21 @@ def main(argv):
                       "n_errors": len(cr.get("errors") or []),
                       "n_warnings": len(cr.get("warnings") or []),
                       "stats": cr.get("stats")}
+    src_versions = {}
+    if args.parsed:
+        mats = read_json(os.path.join(args.parsed, "materials.json"),
+                         default=[]) or []
+        for m in mats:
+            if m.get("sha256"):
+                src_versions[os.path.basename(m.get("path") or "")] = \
+                    {"sha256": m["sha256"],
+                     "size_bytes": m.get("size_bytes"),
+                     "role": m.get("role")}
     cmap = {
         "ts": now_iso(),
         "spec_version": {"file": os.path.abspath(args.spec),
                          "frozen_by": "spec_resolved.json"},
+        "source_versions": src_versions,
         "elements": elements,
         "encoding": spec.get("encoding"),
         "exports": exports,
