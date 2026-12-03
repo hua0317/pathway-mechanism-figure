@@ -48,9 +48,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (NUM_TOKEN_RE as NUM_RE, dehyph, eprint, norm_text,
-                    norm_ws, number_in_text, read_json, read_text,
-                    write_json)
+from common import (NUM_TOKEN_RE as NUM_RE, dehyph, eprint,
+                    norm_edge_type, norm_text, norm_ws, number_in_text,
+                    read_json, read_text, write_json)
 from build_figure import MARKER_BY_TYPE, SHAPES, text_w
 
 ENTITY_TYPES = set(SHAPES.keys())
@@ -125,11 +125,23 @@ def check_schema(spec, rep):
     for dup in {i for i in ids if ids.count(i) > 1}:
         rep.error("schema", "duplicate entity id '%s'" % dup)
     ent_ids = set(ids)
+    comp_ids = {c.get("id") for c in spec.get("compartments") or []}
+    for e in entities:
+        comp = e.get("compartment")
+        if comp and comp_ids and comp not in comp_ids:
+            rep.warn("schema", "entity %s uses undeclared compartment "
+                     "'%s'; renderer will auto-append the band"
+                     % (e.get("id"), comp))
     for it in interactions:
         iid = it.get("id") or "?"
-        if it.get("type") not in EDGE_TYPES:
+        canonical, was_alias = norm_edge_type(it.get("type"))
+        if canonical not in EDGE_TYPES:
             rep.error("schema", "interaction %s has invalid type '%s'"
                       % (iid, it.get("type")))
+        elif was_alias:
+            rep.warn("schema", "interaction %s type alias '%s' "
+                     "normalized to '%s'" % (iid, it.get("type"),
+                                             canonical))
         for end in ("source", "target"):
             if it.get(end) not in ent_ids:
                 rep.error("schema", "interaction %s references unknown "
@@ -250,10 +262,11 @@ def check_semantics(spec, svg_root, layout, rep):
             edge_groups[gid[5:]] = g
     for it in spec.get("interactions") or []:
         iid = it.get("id") or "?"
+        canonical = norm_edge_type(it.get("type"))[0]
         g = edge_groups.get(iid)
         if g is None:
             continue  # coverage already reports
-        if g.get("data-type") != it.get("type"):
+        if g.get("data-type") != canonical:
             rep.error("semantics", "edge %s data-type='%s' differs from "
                       "spec type '%s'" % (iid, g.get("data-type"),
                                           it.get("type")))
@@ -265,20 +278,20 @@ def check_semantics(spec, svg_root, layout, rep):
             rep.error("semantics", "edge %s has no <path>" % iid)
             continue
         marker = path.get("marker-end") or ""
-        expect = MARKER_BY_TYPE.get(it.get("type"))
+        expect = MARKER_BY_TYPE.get(canonical)
         if expect and ("url(#%s)" % expect) not in marker:
             rep.error("semantics", "edge %s (%s) must use marker %s, "
                       "found '%s'" % (iid, it.get("type"), expect,
                                       marker or "none"))
         dash = path.get("stroke-dasharray")
-        if it.get("type") == "transport" and not dash:
+        if canonical == "transport" and not dash:
             rep.error("semantics", "transport edge %s must be dashed"
                       % iid)
         if it.get("strength") == "putative" and not dash:
             rep.error("semantics", "putative edge %s must be dashed"
                       % iid)
-        if it.get("type") == "modification" and not (it.get("label")
-                                                     or "").strip():
+        if canonical == "modification" and not (it.get("label")
+                                                or "").strip():
             rep.warn("semantics", "modification edge %s has no "
                      "modification label (e.g. P / Ub / Ac)" % iid)
         lay_e = (layout.get("edges") or {}).get(iid)
