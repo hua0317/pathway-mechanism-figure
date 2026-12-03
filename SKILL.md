@@ -132,7 +132,9 @@ python $SK/scripts/extract_case.py --case /input/case.json --input /input \
   **每条必须带** `evidence`：`{source_file, locator, quote}`，`quote` 为材料中逐字
   片段（核对脚本会做逐字命中检查，找不到即 error）。
 - `interactions[]`：每条相互作用一条：`source`/`target` 为实体 id，`type` ∈
-  activation|inhibition|binding|modification|transport，`label`（如磷酸化位点）、
+  activation|inhibition|binding|modification|transport（动词别名如 activates /
+  recruits 会被双侧一致归一化并记 warning，仍建议写规范名），
+  `label`（如磷酸化位点）、
   `strength`（strong|moderate|weak|putative，映射线宽/线型）、`direction_evidence`
   （方向依据），同样必须带逐字 `evidence`。材料未明说方向时：不允许猜方向——
   设为 binding/undirected 并在 `uncertainties` 说明，或标 `"putative"`。
@@ -360,8 +362,8 @@ python $SK/scripts/build_result.py --case /input/case.json \
 - `scripts/check_figure.py`：硬性门禁核对（证据命中、覆盖、图例自洽、语义-样式、
   区室方向、数值溯源、可读可编辑、字体逐字形覆盖），error 时退出码为 1。
 - `scripts/fonts.py`：CJK 感知字体回退链与逐字形覆盖检查（matplotlib 可用时）。
-- `scripts/selfcheck.py`：内置合成回归题集（正例 3 类 + 负例 12 类 + 编辑模式
-  3 类，共 18 例）。
+- `scripts/selfcheck.py`：内置合成回归题集（正例 5 类 + 负例 12 类 + 编辑模式
+  3 类，共 20 例）。
 - `scripts/run_pipeline.py`：一键流水线（渲染→导出→门禁→content_map），退出码
   即门禁结果，各阶段留痕 pipeline_report.json。
 - `scripts/build_content_map.py`：content_map.json（图元→来源映射）与生成模式
