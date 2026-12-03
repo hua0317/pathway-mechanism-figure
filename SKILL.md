@@ -289,10 +289,14 @@ python $SK/scripts/check_figure.py --spec /app/work/mechanism_spec.json \
 python $SK/scripts/build_content_map.py --spec /app/work/mechanism_spec.json \
     --figure-dir /app/work/figure --out /app/work/content_map.json \
     --export-report /app/work/figure/export_report.json \
+    --parsed /app/work/parsed \
     --check-report /app/work/check/check_report.json \
     --change-records-out /app/work/figure/change_records.json
 # 编辑模式：--edit-records 指向 edit_svg 的 change_records.json（不再生成模式记录）
 ```
+
+（run_pipeline.py 已自动携带 --parsed；content_map 含每个图元的来源定位与
+全部来源文件的 sha256 版本留痕。）
 
 再在 `/app/work/answers.json` 骨架上填充 `result`。契约字段（本题 interface
 example 给出的字段名）按此指引填写：
