@@ -134,8 +134,8 @@ python $SK/scripts/build_result.py --case /input/case.json \
 ## 失败分析与回归题集
 
 `docs/failure_analysis.md` 记录基础 Agent 在本题上的十类高频失败模式、
-对策与 18 个可复跑的合成验证用例（正例 3 类 + 负例 12 类 + 编辑模式 3 类），
-构成最小回归 Benchmark；当前 18/18 全绿。
+对策与 20 个可复跑的合成验证用例（正例 5 类 + 负例 12 类 + 编辑模式 3 类），
+构成最小回归 Benchmark；当前 20/20 全绿。
 
 ## 维护
 
