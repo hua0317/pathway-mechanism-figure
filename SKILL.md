@@ -59,7 +59,10 @@ python $SK/scripts/extract_case.py --case /input/case.json --input /input \
     --outdir /app/work/parsed --output /app/output \
     --answers /app/work/answers.json --spec /app/work/mechanism_spec.json
 # 2) 你来做的事（唯一需要科学判断的一步）：阅读 parsed/fulltext_*.md 与
-#    workorder_*.json，把 /app/work/mechanism_spec.json 填成完整规格（见第 2 步）
+#    workorder_*.json，把 /app/work/mechanism_spec.json 填成完整规格（见第 2 步）。
+#    可先用启发式草稿加速（逐条审校后再用，不要直接交付草稿）：
+#    python $SK/scripts/draft_spec.py --parsed /app/work/parsed \
+#        --out /app/work/spec_draft.json
 # 3) 一条命令跑完 渲染→导出→门禁→content_map（退出码即门禁结果）
 python $SK/scripts/run_pipeline.py --spec /app/work/mechanism_spec.json \
     --parsed /app/work/parsed --figure-dir /app/work/figure \
@@ -74,7 +77,8 @@ python $SK/scripts/build_result.py --case /input/case.json \
     --include /app/work/content_map.json \
     --include /app/work/check/check_report.json \
     --include /app/work/figure/export_report.json \
-    --include /app/work/figure/change_records.json
+    --include /app/work/figure/change_records.json \
+    --include /app/work/figure/editability_proof.json
 ```
 
 **预算纪律**：脚本调用之外，你的模型调用应主要用于第 2 步（阅读材料 + 写规格）。
@@ -147,6 +151,12 @@ python $SK/scripts/extract_case.py --case /input/case.json --input /input \
 
 材料不足以支撑某实体或某条边时：删除它，或标注 `"evidence_status": "inferred"` 并
 记入 `uncertainties`。**不得**新增材料外的实体、关系、数值或命名。
+
+**启发式草稿（可选加速 + 兜底）**：`draft_spec.py` 从 parsed 语料保守挖掘草稿
+（全大写基因/蛋白 token、角色词、双实体+触发动词句、否定句跳过），全部引用
+逐字来自语料、带 `_draft` 标记。用它时**必须逐条审校**：删错边、修正实体类型
+与区室、补缺失主线——草稿只解决"从哪开始"，机制判断由你完成。预算耗尽时草稿
+可作为兜底交付，但须在 notes 与 `uncertainties` 如实声明为未审校草稿。
 
 最小规格示例（照此形状填写即可，不必另开模板文件）：
 
@@ -320,7 +330,8 @@ python $SK/scripts/build_result.py --case /input/case.json \
     --include /app/work/content_map.json \
     --include /app/work/check/check_report.json \
     --include /app/work/figure/export_report.json \
-    --include /app/work/figure/change_records.json
+    --include /app/work/figure/change_records.json \
+    --include /app/work/figure/editability_proof.json
 ```
 
 契约字段会同时写入 result.json 顶层与 `result` 对象（评审两种读法都兼容）。
@@ -368,8 +379,12 @@ python $SK/scripts/build_result.py --case /input/case.json \
 - `scripts/fonts.py`：CJK 感知字体回退链与逐字形覆盖检查（matplotlib 可用时）。
 - `scripts/selfcheck.py`：内置合成回归题集（正例 5 类 + 负例 12 类 + 编辑模式
   3 类，共 20 例）。
-- `scripts/run_pipeline.py`：一键流水线（渲染→导出→门禁→content_map），退出码
-  即门禁结果，各阶段留痕 pipeline_report.json。
+- `scripts/run_pipeline.py`：一键流水线（渲染→导出→门禁→content_map→可编辑性
+  回路证明），退出码即门禁结果，各阶段留痕 pipeline_report.json。
+- `scripts/draft_spec.py`：启发式规格草稿（加速与兜底；输出带 `_draft` 标记，
+  必须审校后交付）。
+- `scripts/prove_editability.py`：在副本上完成 改标签→再导出→像素检查 的
+  回路证明（editability_proof.json），佐证源文件可编辑可再导出。
 - `scripts/build_content_map.py`：content_map.json（图元→来源映射）与生成模式
   来源/修改记录。
 - `scripts/build_result.py`：按 output_contract 组装 result.json（契约字段同时
