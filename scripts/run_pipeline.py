@@ -102,6 +102,7 @@ def main(argv):
                     "--spec", args.spec, "--figure-dir", args.figure_dir,
                     "--out", content_map,
                     "--export-report", export_report,
+                    "--parsed", args.parsed,
                     "--check-report", os.path.join(
                         args.check_dir, "check_report.json")]
         if args.change_records:
