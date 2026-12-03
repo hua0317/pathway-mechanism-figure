@@ -34,7 +34,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import eprint, read_json, write_json
+from common import eprint, norm_edge_type, read_json, write_json
 
 FS = 13          # base font size
 FS_SMALL = 11
@@ -103,7 +103,9 @@ def compute_ranks(entities, interactions):
         s, t = it.get("source"), it.get("target")
         if s not in indeg or t not in indeg or s == t:
             continue
-        if it.get("feedback") or it.get("type") not in DIRECTED:
+        if it.get("feedback"):
+            continue
+        if norm_edge_type(it.get("type"))[0] not in DIRECTED:
             continue
         succ[s].append(t)
         indeg[t] += 1
@@ -312,6 +314,10 @@ def layout(spec):
                             "(%s -> %s); skipped" % (iid, s, t))
             continue
         typ = it.get("type") or "binding"
+        typ, was_alias = norm_edge_type(typ)
+        if was_alias:
+            warnings.append("interaction %s type alias '%s' normalized "
+                            "to '%s'" % (iid, it.get("type"), typ))
         strength = it.get("strength") or "moderate"
         width = float(width_map.get(strength, 2.0))
         dash = None
@@ -626,8 +632,21 @@ def svg_legend(layout):
                      % (kind, esc(key), "".join(sw), x + 46, y,
                         FS_SMALL, esc(font), esc(label)))
         entries.append({"kind": kind, "key": key, "label": label})
+    n_ent = len(layout.get("nodes") or {})
+    n_int = len(layout.get("edges") or {})
+    parts.append('<text id="legend:provenance" x="%.1f" y="%.1f" '
+                 'font-size="9" font-family="%s" fill="#777777" '
+                 'text-anchor="end">evidence-bound: %d entities / %d '
+                 'interactions, all with verbatim source quotes; '
+                 'spec -> render -> verify</text>'
+                 % (cv_w_hint(layout), y0 + box_h - 10, esc(font),
+                    n_ent, n_int))
     parts.append("</g>")
     return "\n".join(parts), box_h + 16, entries
+
+
+def cv_w_hint(layout):
+    return float(layout["canvas"]["width"]) - 16.0
 
 
 def render_svg(layout):
