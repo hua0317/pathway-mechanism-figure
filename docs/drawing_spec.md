@@ -26,6 +26,12 @@
 | modification | 实线 | 空心三角箭头 | 必须有 label（如 `pS32`、`Ub`、`Ac`、`Me`） |
 | transport | 虚线 `7,4` | 实心三角箭头 | 跨区室转运 / 转位；label 建议写明去向 |
 
+常见动词别名（activates / inhibits / recruits / sequesters /
+phosphorylates / deubiquitination / translocates / secretion 等，完整表见
+`scripts/common.py` 的 `EDGE_TYPE_ALIASES`）会被渲染与核对双侧一致地
+归一化到上表五类，记 warning 而非 error；建议仍直接写五类规范名。
+实体引用了未声明的区室时，渲染器自动在末尾追加该区室带并记 warning。
+
 证据强度 `strength` → 线宽：strong 3.0 / moderate 2.0 / weak 1.2 /
 putative 1.2 且虚线 `4,3`（可在 encoding.edge_width_by_strength /
 edge_dash_putative 调整）。**任何强度与虚线约定都会自动进入图例**，不得
