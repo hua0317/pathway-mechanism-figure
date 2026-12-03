@@ -112,6 +112,14 @@ def main(argv):
                 args.figure_dir, "change_records.json")]
         stage("content_map", cmap_cmd, report)
 
+        # editability round-trip proof on a copy (generate mode only;
+        # never fatal - result recorded in editability_proof.json)
+        if not args.change_records:
+            stage("editability_proof",
+                  [os.path.join(HERE, "prove_editability.py"),
+                   "--svg", svg, "--spec", args.spec,
+                   "--outdir", args.figure_dir], report)
+
     report["gate_rc"] = gate
     report["export_rc"] = export_rc
     report["content_map"] = content_map if gate == 0 else None
